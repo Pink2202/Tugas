@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Manajemen Tugas Sekolah</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#e3f2fd;
+margin:0;
+}
+
+/* LOGIN */
+
+.container{
+width:420px;
+margin:80px auto;
+background:white;
+padding:25px;
+border-radius:10px;
+box-shadow:0 8px 20px rgba(0,0,0,0.1);
+}
+
+h2{
+text-align:center;
+color:#1e88e5;
+}
+
+input,textarea,select{
+width:100%;
+padding:10px;
+margin-top:8px;
+margin-bottom:15px;
+border-radius:6px;
+border:1px solid #bbdefb;
+}
+
+button{
+width:100%;
+padding:10px;
+background:#1e88e5;
+color:white;
+border:none;
+border-radius:6px;
+cursor:pointer;
+font-weight:bold;
+}
+
+button:hover{
+background:#1565c0;
+}
+
+/* DASHBOARD */
+
+.dashboard{
+display:none;
+padding:20px;
+}
+
+.topbar{
+background:#1e88e5;
+color:white;
+padding:15px;
+font-size:18px;
+}
+
+.card{
+background:white;
+padding:15px;
+margin-top:10px;
+border-radius:8px;
+border:1px solid #e3f2fd;
+}
+
+.smallBtn{
+width:auto;
+padding:6px 10px;
+margin-top:5px;
+margin-right:5px;
+}
+
+.error{
+color:red;
+text-align:center;
+font-weight:bold;
+}
+
+.status{
+font-weight:bold;
+color:#1e88e5;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+
+<div class="container" id="loginPage">
+
+<h2>Login Sistem Tugas</h2>
+
+<p><b>Contoh Akun</b></p>
+<p>Admin : admin / admin123</p>
+<p>User : siswa / siswa123</p>
+
+<input type="text" id="username" placeholder="Contoh : siswa">
+
+<input type="password" id="password" placeholder="Contoh : siswa123">
+
+<select id="role">
+<option value="user">Login Sebagai User</option>
+<option value="admin">Login Sebagai Admin</option>
+</select>
+
+<button onclick="login()">Login</button>
+
+<p class="error" id="errorText"></p>
+
+</div>
+
+
+
+<!-- DASHBOARD USER -->
+
+<div class="dashboard" id="userDashboard">
+
+<div class="topbar">
+Dashboard User
+<button onclick="logout()" style="float:right">Logout</button>
+</div>
+
+<h2>Daftar Tugas</h2>
+
+<div id="userTugas"></div>
+
+</div>
+
+
+
+<!-- DASHBOARD ADMIN -->
+
+<div class="dashboard" id="adminDashboard">
+
+<div class="topbar">
+Dashboard Admin
+<button onclick="logout()" style="float:right">Logout</button>
+</div>
+
+<h2>Buat Tugas Baru</h2>
+
+<input type="text" id="judul" placeholder="Contoh : Tugas Matematika Bab 3">
+
+<textarea id="deskripsi" placeholder="Contoh : Kerjakan soal halaman 20 sampai 25"></textarea>
+
+<input type="text" id="deadline" placeholder="Contoh : Senin, 20 Maret 2026">
+
+<button onclick="tambahTugas()">Tambah Tugas</button>
+
+<h2>Daftar Semua Tugas</h2>
+
+<div id="adminTugas"></div>
+
+</div>
+
+
+
+<script>
+
+/* DATABASE SEMENTARA */
+
+let akun=[
+{username:"admin",password:"admin123",role:"admin"},
+{username:"siswa",password:"siswa123",role:"user"}
+];
+
+let tugas=[];
+
+
+
+/* LOGIN */
+
+function login(){
+
+let user=document.getElementById("username").value;
+let pass=document.getElementById("password").value;
+let role=document.getElementById("role").value;
+
+let akunDitemukan=akun.find(a=>a.username===user && a.role===role);
+
+if(!akunDitemukan){
+document.getElementById("errorText").innerHTML="Anda belum terdaftar";
+return;
+}
+
+if(akunDitemukan.password!==pass){
+document.getElementById("errorText").innerHTML="Username atau Password salah";
+return;
+}
+
+document.getElementById("loginPage").style.display="none";
+
+if(role==="admin"){
+document.getElementById("adminDashboard").style.display="block";
+renderAdmin();
+}else{
+document.getElementById("userDashboard").style.display="block";
+renderUser();
+}
+
+}
+
+function logout(){
+location.reload();
+}
+
+
+
+/* TAMBAH TUGAS */
+
+function tambahTugas(){
+
+let judul=document.getElementById("judul").value;
+let deskripsi=document.getElementById("deskripsi").value;
+let deadline=document.getElementById("deadline").value;
+
+if(judul=="" || deskripsi=="" || deadline==""){
+alert("Semua field harus diisi");
+return;
+}
+
+let data={
+judul,
+deskripsi,
+deadline,
+file:"",
+waktu:"",
+status:"Belum"
+};
+
+tugas.push(data);
+
+renderAdmin();
+renderUser();
+
+}
+
+
+
+/* ADMIN VIEW */
+
+function renderAdmin(){
+
+let html="";
+
+tugas.forEach((t,i)=>{
+
+html+=`
+
+<div class="card">
+
+<h3>${t.judul}</h3>
+
+<p>${t.deskripsi}</p>
+
+<p>Deadline : ${t.deadline}</p>
+
+<p>Status : ${t.status}</p>
+
+<p>File : ${t.file ? t.file : "Belum ada"}</p>
+
+<p>Waktu Kumpul : ${t.waktu ? t.waktu : "Belum dikumpulkan"}</p>
+
+<button class="smallBtn" onclick="editTugas(${i})">Edit</button>
+
+<button class="smallBtn" onclick="hapusTugas(${i})">Hapus</button>
+
+<button class="smallBtn" onclick="selesaiTugas(${i})">Selesai</button>
+
+</div>
+
+`;
+
+});
+
+document.getElementById("adminTugas").innerHTML=html;
+
+}
+
+
+
+/* USER VIEW */
+
+function renderUser(){
+
+let html="";
+
+tugas.forEach((t,i)=>{
+
+html+=`
+
+<div class="card">
+
+<h3>${t.judul}</h3>
+
+<p>${t.deskripsi}</p>
+
+<p>Deadline : ${t.deadline}</p>
+
+<p class="status">Status : ${t.status}</p>
+
+<p>Waktu Pengumpulan : ${t.waktu ? t.waktu : "Belum dikumpulkan"}</p>
+
+<input type="text" id="file${i}" placeholder="Contoh : tugas_matematika.pdf">
+
+<button onclick="kumpul(${i})">Kumpulkan Tugas</button>
+
+</div>
+
+`;
+
+});
+
+document.getElementById("userTugas").innerHTML=html;
+
+}
+
+
+
+/* KUMPUL TUGAS */
+
+function kumpul(index){
+
+let file=document.getElementById("file"+index).value;
+
+if(file==""){
+alert("Masukkan nama file tugas");
+return;
+}
+
+let waktu=new Date().toLocaleString();
+
+tugas[index].file=file;
+tugas[index].waktu=waktu;
+tugas[index].status="Dikumpulkan";
+
+renderUser();
+renderAdmin();
+
+}
+
+
+
+/* HAPUS */
+
+function hapusTugas(index){
+
+if(confirm("Yakin ingin menghapus tugas?")){
+tugas.splice(index,1);
+renderAdmin();
+renderUser();
+}
+
+}
+
+
+
+/* EDIT */
+
+function editTugas(index){
+
+let judulBaru=prompt("Edit Judul",tugas[index].judul);
+let deskBaru=prompt("Edit Deskripsi",tugas[index].deskripsi);
+let deadlineBaru=prompt("Edit Deadline",tugas[index].deadline);
+
+tugas[index].judul=judulBaru;
+tugas[index].deskripsi=deskBaru;
+tugas[index].deadline=deadlineBaru;
+
+renderAdmin();
+renderUser();
+
+}
+
+
+
+/* SELESAI */
+
+function selesaiTugas(index){
+
+tugas[index].status="Selesai";
+
+renderAdmin();
+renderUser();
+
+}
+
+</script>
+
+</body>
+</html>
